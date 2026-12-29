@@ -56,8 +56,8 @@ export type Database = {
 			membres: Relation<MembreRow, Pick<MembreRow, 'id' | 'email' | 'nom' | 'prenom' | 'telephone' | 'filiere' | 'localite'> & Partial<MembreRow>>
 			tuteurs: Relation<{ membre_id: string; nom_tuteur: string; telephone_tuteur: string }, { membre_id: string; nom_tuteur: string; telephone_tuteur: string }>
 			annuaire: Relation<{ membre_id: string; prenom: string; nom: string; premier_mois_du: string }>
-			cotisations: Relation<CotisationRow, Pick<CotisationRow, 'membre_nom' | 'mois' | 'montant' | 'date_paiement' | 'enregistre_par'> & Partial<CotisationRow>>
-			depenses: Relation<DepenseRow, Pick<DepenseRow, 'id' | 'intitule' | 'montant' | 'date_depense' | 'enregistre_par'> & Partial<DepenseRow>>
+			cotisations: Relation<CotisationRow, Pick<CotisationRow, 'membre_id' | 'mois' | 'montant' | 'date_paiement'> & Partial<CotisationRow>>
+			depenses: Relation<DepenseRow, Pick<DepenseRow, 'id' | 'intitule' | 'montant' | 'date_depense'> & Partial<DepenseRow>>
 			finances_resume: Relation<{ total_cotisations: number; total_depenses: number; solde: number; nombre_membres: number }>
 			parametres_cotisation: Relation<{ id: string; montant: number; a_partir_du: string; cree_par: string }, Pick<{ id: string; montant: number; a_partir_du: string; cree_par: string }, 'montant' | 'a_partir_du' | 'cree_par'> & Partial<{ id: string; montant: number; a_partir_du: string; cree_par: string }>>
 			historique: Relation<{ table_name: string; operation: string; row_id: string; ancien: Json | null; nouveau: Json | null; auteur: string; date_action: string }>

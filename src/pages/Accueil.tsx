@@ -68,9 +68,14 @@ export default function Accueil() {
         </Link>
       </div>
     </section>
-    {(membre?.role === 'tresorier' || membre?.role === 'president' || membre?.role === 'adjoint') && <Link to={membre.role === 'tresorier' ? '/tresorerie' : '/bureau'} className="flex items-center justify-between gap-3 rounded-[1.5rem] bg-blue-950 p-5 text-white shadow-lg shadow-blue-950/10 transition hover:bg-blue-900 focus-visible:outline-blue-600">
-      <span className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10"><Building2 size={22} aria-hidden="true" /></span><span><span className="block text-xs font-semibold text-blue-200">Espace réservé</span><span className="mt-0.5 block font-black">{membre.role === 'tresorier' ? 'Espace trésorerie' : 'Espace bureau'}</span></span></span><ArrowRight size={20} aria-hidden="true" />
-    </Link>}
+    {(membre?.role === 'tresorier' || membre?.role === 'president' || membre?.role === 'adjoint') && <div className="grid gap-3 sm:grid-cols-2">
+      <Link to="/tresorerie" className="flex items-center justify-between gap-3 rounded-[1.5rem] bg-blue-950 p-5 text-white shadow-lg shadow-blue-950/10 transition hover:bg-blue-900 focus-visible:outline-blue-600">
+        <span className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10"><Building2 size={22} aria-hidden="true" /></span><span><span className="block text-xs font-semibold text-blue-200">Espace réservé</span><span className="mt-0.5 block font-black">Espace trésorerie</span><span className="block text-xs text-blue-100">{membre.role === 'tresorier' ? 'Gestion' : 'Lecture seule'}</span></span></span><ArrowRight size={20} aria-hidden="true" />
+      </Link>
+      {(membre.role === 'president' || membre.role === 'adjoint') && <Link to="/bureau" className="flex items-center justify-between gap-3 rounded-[1.5rem] border border-blue-100 bg-white p-5 text-blue-950 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 focus-visible:outline-blue-600">
+        <span className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-800"><Building2 size={22} aria-hidden="true" /></span><span><span className="block text-xs font-semibold text-blue-600">Espace réservé</span><span className="mt-0.5 block font-black">Espace bureau</span></span></span><ArrowRight size={20} className="text-blue-700" aria-hidden="true" />
+      </Link>}
+    </div>}
     <section aria-labelledby="depenses-recentes-title">
       <div className="mb-3 flex items-center justify-between"><h2 id="depenses-recentes-title" className="text-lg font-black text-blue-950">Dernières dépenses</h2><Link to="/depenses" className="text-sm font-bold text-blue-700">Tout voir</Link></div>
       {loadingExpenses ? <div className="card animate-pulse space-y-3" aria-label="Chargement des dernières dépenses"><div className="h-4 w-2/3 rounded bg-slate-200"/><div className="h-4 w-1/3 rounded bg-slate-100"/><div className="h-4 w-1/2 rounded bg-slate-100"/></div> : expensesError ? <p className="card text-sm text-slate-600" role="status">Impossible de charger les dépenses pour le moment.</p> : expenses.length ? <div className="space-y-3">{expenses.map(x => <article key={x.id} className="card flex items-center justify-between gap-3 rounded-[1.5rem]">

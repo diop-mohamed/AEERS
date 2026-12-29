@@ -56,3 +56,23 @@ export type EtatMensuel = {
   montant_paye: number
   reste: number
 }
+
+export type EtatDette = {
+  membre_id: string
+  prenom: string
+  nom: string
+  total_du: number
+  total_paye: number
+  reste_a_payer: number
+  mois_en_retard: number
+}
+
+export type Historique = {
+  table_name: string
+  operation: string
+  row_id: string
+  ancien: import('./database').Json | null
+  nouveau: import('./database').Json | null
+  auteur: string
+  date_action: string
+}

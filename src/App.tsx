@@ -42,7 +42,7 @@ function AppRoutes() {
   return <Routes><Route element={<Layout />}>
     <Route index element={<Accueil />} /><Route path="carte" element={<Carte />} /><Route path="depenses" element={<Depenses />} /><Route path="profil" element={<Profil />} />
     {(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') && <Route path="annuaire" element={<Annuaire />} />}
-    {(membre.role === 'tresorier') && <Route path="tresorerie" element={<Tresorerie />} />}
+    {(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') && <Route path="tresorerie" element={<Tresorerie />} />}
     {(membre.role === 'president' || membre.role === 'adjoint') && <Route path="bureau" element={<Bureau />} />}
     <Route path="*" element={<Navigate to="/" replace />} /></Route></Routes>
 }
