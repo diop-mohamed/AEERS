@@ -50,6 +50,18 @@ type DepenseRow = {
 	enregistre_par: string
 }
 
+type RecetteRow = {
+	id: string
+	intitule: string
+	provenance: string
+	categorie: string | null
+	montant: number
+	date_recette: string
+	note: string | null
+	piece_path: string | null
+	enregistre_par: string
+}
+
 export type Database = {
 	public: {
 		Tables: {
@@ -58,7 +70,8 @@ export type Database = {
 			annuaire: Relation<{ membre_id: string; prenom: string; nom: string; premier_mois_du: string }>
 			cotisations: Relation<CotisationRow, Pick<CotisationRow, 'membre_id' | 'mois' | 'montant' | 'date_paiement'> & Partial<CotisationRow>>
 			depenses: Relation<DepenseRow, Pick<DepenseRow, 'id' | 'intitule' | 'montant' | 'date_depense'> & Partial<DepenseRow>>
-			finances_resume: Relation<{ total_cotisations: number; total_depenses: number; solde: number; nombre_membres: number }>
+			recettes: Relation<RecetteRow, Pick<RecetteRow, 'id' | 'intitule' | 'provenance' | 'montant' | 'date_recette'> & Partial<RecetteRow>>
+			finances_resume: Relation<{ total_cotisations: number; total_recettes: number; total_depenses: number; solde: number; nombre_membres: number }>
 			parametres_cotisation: Relation<{ id: string; montant: number; a_partir_du: string; cree_par: string }, Pick<{ id: string; montant: number; a_partir_du: string; cree_par: string }, 'montant' | 'a_partir_du' | 'cree_par'> & Partial<{ id: string; montant: number; a_partir_du: string; cree_par: string }>>
 			historique: Relation<{ table_name: string; operation: string; row_id: string; ancien: Json | null; nouveau: Json | null; auteur: string; date_action: string }>
 		}

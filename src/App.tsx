@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { supabase } from './lib/supabase'
@@ -14,6 +14,8 @@ import Depenses from './pages/Depenses'
 import Profil from './pages/Profil'
 import Tresorerie from './pages/Tresorerie'
 import Bureau from './pages/Bureau'
+
+const TableauDeBord = lazy(() => import('./pages/TableauDeBord'))
 
 function AppRoutes() {
   const { session, membre, loading, authError, retryAuth } = useAuth()
@@ -40,7 +42,7 @@ function AppRoutes() {
   if (!membre.photo_path || !tutorCheck?.exists) return <Routes><Route path="*" element={<Inscription />} /></Routes>
   if (membre.statut !== 'valide') return <Routes><Route path="*" element={<Statut />} /></Routes>
   return <Routes><Route element={<Layout />}>
-    <Route index element={<Accueil />} /><Route path="carte" element={<Carte />} /><Route path="depenses" element={<Depenses />} /><Route path="profil" element={<Profil />} />
+    <Route index element={<Accueil />} /><Route path="carte" element={<Carte />} /><Route path="depenses" element={<Depenses />} /><Route path="tableau-de-bord" element={<Suspense fallback={<p className="card text-sm text-slate-600" role="status">Chargement du tableau de bord…</p>}><TableauDeBord /></Suspense>} /><Route path="profil" element={<Profil />} />
     {(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') && <Route path="annuaire" element={<Annuaire />} />}
     {(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') && <Route path="tresorerie" element={<Tresorerie />} />}
     {(membre.role === 'president' || membre.role === 'adjoint') && <Route path="bureau" element={<Bureau />} />}

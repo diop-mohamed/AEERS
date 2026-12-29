@@ -4,6 +4,7 @@ import { firstDayOfMonth, formatDate, formatFcfa, monthInputValue } from '../lib
 import { useAuth } from '../contexts/AuthContext'
 import type { AnnuaireMembre, Cotisation, EtatDette, EtatMensuel, Historique } from '../types'
 import { History, Pencil, Search, Trash2 } from 'lucide-react'
+import AutresEntrees from './AutresEntrees'
 
 type PaymentRow = Pick<Cotisation, 'id' | 'membre_id' | 'membre_nom' | 'mois' | 'montant' | 'date_paiement' | 'note'>
 type MonthlySetting = { id: string; montant: number; a_partir_du: string; cree_par: string }
@@ -207,6 +208,8 @@ export default function Tresorerie() {
       <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="payment-list-title" className="font-black text-blue-950">Paiements du mois</h2><p className="mt-1 text-sm text-slate-600">Paiements enregistrés pour la période sélectionnée.</p></div><div><label className="sr-only" htmlFor="paiement-mois-liste">Mois des paiements</label><input id="paiement-mois-liste" className="field mt-0" type="month" value={month} onChange={event => setMonth(event.target.value)} /></div></div>
       {loading ? <p className="text-sm text-slate-500" role="status">Chargement des paiements…</p> : payments.length ? <div className="space-y-2">{payments.map(row => <article key={row.id} className="rounded-2xl border border-blue-50 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-bold text-blue-950">{row.membre_nom || 'Membre supprimé'}</p><p className="mt-1 text-sm text-slate-500">Payé le {formatDate(row.date_paiement)}{row.note ? ` · ${row.note}` : ''}</p></div><strong className="text-blue-950">{formatFcfa(row.montant)}</strong></div>{canManage && <div className="mt-3 flex gap-2"><button type="button" className="secondary flex min-h-10 items-center gap-2 px-3 py-2 text-sm" onClick={() => editPayment(row)}><Pencil size={16} aria-hidden="true" />Modifier</button><button type="button" className="secondary flex min-h-10 items-center gap-2 border-red-100 px-3 py-2 text-sm text-red-700 hover:bg-red-50" disabled={saving} onClick={() => void deletePayment(row)}><Trash2 size={16} aria-hidden="true" />Supprimer</button></div>}</article>)}</div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Aucun paiement enregistré pour ce mois.</p>}
     </section>
+
+    <AutresEntrees />
 
     <section className="card space-y-4" aria-labelledby="status-title">
       <div><h2 id="status-title" className="font-black text-blue-950">Suivi des cotisations</h2><p className="mt-1 text-sm text-slate-600">Recherche par nom dans la vue mensuelle et la liste des dettes.</p></div>

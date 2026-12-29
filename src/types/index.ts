@@ -41,8 +41,20 @@ export type Depense = {
   recu_path: string | null
   enregistre_par: string
 }
+export type Recette = {
+  id: string
+  intitule: string
+  provenance: string
+  categorie: string | null
+  montant: number
+  date_recette: string
+  note: string | null
+  piece_path: string | null
+  enregistre_par: string
+}
 export type FinancesResume = {
   total_cotisations: number
+  total_recettes: number
   total_depenses: number
   solde: number
   nombre_membres: number
