@@ -1,5 +1,5 @@
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
-  theme: { extend: { colors: { amicale: { 700: '#0f766e', 800: '#115e59' } } } },
+  theme: { extend: { colors: { amicale: { 700: '#1E88E5', 800: '#0B2A6F' } } } },
   plugins: []
 }

@@ -148,7 +148,7 @@ export default function Bureau() {
       }
       setMessage(photoFailure
         ? 'Membre supprimé, mais sa photo privée n’a pas pu être supprimée. Contacte l’administrateur pour nettoyer ce fichier.'
-        : 'Membre supprimé. Les cotisations et paiements restent soumis aux règles de conservation de la base.')
+        : 'Membre supprimé. Ses paiements sont conservés.')
       await load()
     } catch {
       setMessage('La suppression a rencontré une erreur réseau. Vérifie si le membre est toujours présent avant de réessayer.')
