@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { HelpCircle, LogOut, ChevronRight, UserRound, CircleUserRound } from 'lucide-react'
+import { HelpCircle, LogOut, ChevronRight, UserRound, CircleUserRound, Building2 } from 'lucide-react'
 import Logo from '../components/Logo'
 
 const roleLabels = { membre: 'Membre', secretaire: 'Secrétaire', tresorier: 'Trésorier', adjoint: 'Adjoint', president: 'Président' } as const
@@ -51,6 +52,7 @@ export default function Profil() {
     <nav aria-label="Menu du profil" className="overflow-hidden rounded-[1.5rem] bg-white shadow-sm ring-1 ring-slate-200/80">
       <button type="button" onClick={() => setActiveMenu(activeMenu === 'infos' ? null : 'infos')} className="flex min-h-14 w-full items-center gap-3 border-b border-slate-100 px-4 text-left hover:bg-slate-50"><UserRound size={19} className="text-blue-700" aria-hidden="true"/><span className="flex-1 font-semibold text-slate-800">Mes informations</span><ChevronRight size={18} className="text-slate-400" aria-hidden="true"/></button>
       {activeMenu === 'infos' && <div className="border-b border-slate-100 bg-slate-50 px-4 py-4"><div className="flex items-center gap-3"><Logo className="h-10 w-10"/><div><p className="font-bold text-blue-950">Bientôt disponible</p><p className="text-sm text-slate-600">La gestion des informations du profil sera ajoutée prochainement.</p></div></div></div>}
+      {(membre.role === 'president' || membre.role === 'adjoint') && <Link to="/bureau" className="flex min-h-14 items-center gap-3 border-b border-slate-100 px-4 hover:bg-blue-50 focus-visible:outline-blue-600"><Building2 size={19} className="text-blue-700" aria-hidden="true"/><span className="flex-1 font-semibold text-slate-800">Espace bureau</span><ChevronRight size={18} className="text-slate-400" aria-hidden="true"/></Link>}
       <button type="button" onClick={() => setActiveMenu(activeMenu === 'aide' ? null : 'aide')} className="flex min-h-14 w-full items-center gap-3 border-b border-slate-100 px-4 text-left hover:bg-slate-50"><HelpCircle size={19} className="text-blue-700" aria-hidden="true"/><span className="flex-1 font-semibold text-slate-800">Aide</span><ChevronRight size={18} className="text-slate-400" aria-hidden="true"/></button>
       {activeMenu === 'aide' && <p className="border-b border-slate-100 bg-slate-50 px-4 py-4 text-sm text-slate-600">Pour obtenir de l’aide, contacte un membre du bureau de l’AEERS.</p>}
       {signOutError && <p className="border-t border-slate-100 px-4 py-3 text-sm text-slate-700" role="alert">La déconnexion n’a pas abouti. Vérifie ta connexion puis réessaie.</p>}
