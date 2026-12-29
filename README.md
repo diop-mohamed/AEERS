@@ -1,6 +1,6 @@
 # Amicale de Sokone
 
-Application PWA React + Vite + TypeScript pour l’Amicale des étudiants de Sokone.
+Application PWA React + Vite + TypeScript pour l’Association des Élèves et Étudiants Ressortissants de Sokone (AEERS).
 
 ## Installation
 
@@ -18,9 +18,10 @@ npx supabase gen types typescript --project-id auknclripjxctymhvhge > src/types/
 ## Important
 
 - Ne jamais ajouter de clé `service_role` dans l’application ou dans `.env`.
-- Ne modifier le schéma Supabase que sur demande explicite : la base, le RLS et les vues sont déjà configurés.
-- Configurer dans Supabase le modèle e-mail OTP avec `{{ .Token }}` et un SMTP personnalisé avant le lancement réel.
+- Ne pas modifier le schéma Supabase, ses politiques RLS ou ses vues sans validation explicite. Leur état effectif doit être vérifié dans le projet Supabase avant la mise en production.
+- La connexion utilise Google OAuth. Configure les URL de redirection dans Supabase Auth et dans Google Cloud avant le déploiement.
+- Vérifier les politiques RLS et celles des buckets depuis le projet Supabase avant toute mise en production; le frontend ne constitue pas une frontière d'autorisation.
 
 ## Assemblage restant
 
-La structure couvre la connexion OTP, l’inscription, les statuts, la navigation par rôle, la carte membre, l’annuaire, les dépenses, le profil, le suivi trésorerie et l’espace bureau. Les écrans peuvent être enrichis avec les vues, écritures et fonctions SQL déjà disponibles sans modifier le schéma.
+Le projet comprend la connexion Google, l’inscription, les statuts, la navigation par rôle, l’annuaire réservé, les dépenses, le profil, le suivi trésorerie et l’espace bureau. La carte membre complète et plusieurs opérations de gestion restent à implémenter; toute évolution doit respecter le schéma et les autorisations existants.

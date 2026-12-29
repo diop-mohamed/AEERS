@@ -13,25 +13,16 @@ import Profil from './pages/Profil'
 import Tresorerie from './pages/Tresorerie'
 import Bureau from './pages/Bureau'
 
-function GuardedApp() {
-  const { session, membre, loading } = useAuth()
-  if (loading) return <div className="grid min-h-screen place-items-center"><p className="font-bold text-teal-800">Chargement…</p></div>
-  if (!session) return <Connexion />
-  if (!membre) return <Inscription />
-  if (membre.statut === 'en_attente' || membre.statut === 'refuse') return <Statut />
-  const isTresorerie = membre.role === 'tresorier'
-  const isBureau = membre.role === 'president' || membre.role === 'adjoint'
-  return <Layout />
-}
-
 function AppRoutes() {
-  const { session, membre, loading } = useAuth()
+  const { session, membre, loading, authError, retryAuth } = useAuth()
   if (loading) return <div className="grid min-h-screen place-items-center"><p className="font-bold text-teal-800">Chargement…</p></div>
+  if (authError) return <main className="grid min-h-screen place-items-center bg-slate-50 p-5"><section className="card w-full max-w-md text-center"><h1 className="text-xl font-black text-blue-950">Vérification requise</h1><p className="mt-2 text-sm text-slate-600" role="alert">{authError}</p><button className="primary mt-5 w-full" onClick={() => void retryAuth()}>Réessayer</button></section></main>
   if (!session) return <Routes><Route path="*" element={<Connexion />} /></Routes>
   if (!membre) return <Routes><Route path="*" element={<Inscription />} /></Routes>
   if (membre.statut !== 'valide') return <Routes><Route path="*" element={<Statut />} /></Routes>
   return <Routes><Route element={<Layout />}>
-    <Route index element={<Accueil />} /><Route path="carte" element={<Carte />} /><Route path="annuaire" element={<Annuaire />} /><Route path="depenses" element={<Depenses />} /><Route path="profil" element={<Profil />} />
+    <Route index element={<Accueil />} /><Route path="carte" element={<Carte />} /><Route path="depenses" element={<Depenses />} /><Route path="profil" element={<Profil />} />
+    {(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') && <Route path="annuaire" element={<Annuaire />} />}
     {(membre.role === 'tresorier') && <Route path="tresorerie" element={<Tresorerie />} />}
     {(membre.role === 'president' || membre.role === 'adjoint') && <Route path="bureau" element={<Bureau />} />}
     <Route path="*" element={<Navigate to="/" replace />} /></Route></Routes>

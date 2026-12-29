@@ -9,13 +9,13 @@ export default function Connexion() {
   const continuerAvecGoogle = async () => {
     setBusy(true)
     setError('')
-
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    })
-
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      })
+      if (error) throw error
+    } catch {
       setError('Impossible de démarrer la connexion avec Google. Sur iPhone, ouvre ce lien dans Safari puis réessaie.')
       setBusy(false)
     }

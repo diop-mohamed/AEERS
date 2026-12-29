@@ -7,12 +7,52 @@ export type Membre = {
   nom: string
   prenom: string
   telephone: string
-  photo_path?: string | null
+  filiere: string | null
+  localite: string | null
+  situation: 'eleve' | 'etudiant'
+  etablissement: string | null
+  photo_path: string | null
   statut: Statut
   role: Role
-  numero_membre?: string | null
-  date_inscription?: string | null
-  date_validation?: string | null
+  numero_membre: string | null
+  date_inscription: string | null
+  date_validation: string | null
 }
 
 export type Tuteur = { membre_id: string; nom_tuteur: string; telephone_tuteur: string }
+export type AnnuaireMembre = { membre_id: string; prenom: string; nom: string; premier_mois_du: string }
+export type Cotisation = {
+  id: string
+  membre_id: string | null
+  membre_nom: string
+  mois: string
+  montant: number
+  date_paiement: string
+  enregistre_par: string
+  note: string | null
+}
+export type Paiement = Cotisation
+export type Depense = {
+  id: string
+  intitule: string
+  montant: number
+  date_depense: string
+  categorie: string | null
+  recu_path: string | null
+  enregistre_par: string
+}
+export type FinancesResume = {
+  total_cotisations: number
+  total_depenses: number
+  solde: number
+  nombre_membres: number
+}
+export type EtatMensuel = {
+  membre_id: string
+  prenom: string
+  nom: string
+  mois: string
+  montant_du: number
+  montant_paye: number
+  reste: number
+}

@@ -39,6 +39,8 @@ export default function Inscription() {
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!session) return
+    const email = session.user.email
+    if (!email) return setError('Ton compte Google ne fournit pas d’adresse e-mail vérifiable. Réessaie avec un autre compte.')
 
     const form = new FormData(e.currentTarget)
     const nom = String(form.get('nom') ?? '').trim()
@@ -67,7 +69,7 @@ export default function Inscription() {
     try {
       const membrePayload = {
         id: session.user.id,
-        email: session.user.email,
+        email,
         nom,
         prenom,
         telephone,

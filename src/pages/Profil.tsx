@@ -1,25 +1,60 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { HelpCircle, LogOut, ChevronRight, UserRound, CircleUserRound } from 'lucide-react'
+import Logo from '../components/Logo'
+
+const roleLabels = { membre: 'Membre', secretaire: 'Secrétaire', tresorier: 'Trésorier', adjoint: 'Adjoint', president: 'Président' } as const
 
 export default function Profil() {
-  const { membre, refreshMember } = useAuth()
-  const [tuteur, setTuteur] = useState<any>(null)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  useEffect(() => { if (membre) supabase.from('tuteurs').select('*').eq('membre_id', membre.id).maybeSingle().then(({ data }) => setTuteur(data)) }, [membre])
-
-  const save = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault(); if (!membre) return
-    const form = new FormData(e.currentTarget)
-    setBusy(true); setMessage('')
-    const membreUpdate = { nom: String(form.get('nom')).trim(), prenom: String(form.get('prenom')).trim(), telephone: String(form.get('telephone')).trim() }
-    const memberResult = await supabase.from('membres').update(membreUpdate).eq('id', membre.id)
-    const tutorResult = await supabase.from('tuteurs').update({ nom_tuteur: String(form.get('nomTuteur')).trim(), telephone_tuteur: String(form.get('telephoneTuteur')).trim() }).eq('membre_id', membre.id)
-    setMessage(memberResult.error || tutorResult.error ? 'Impossible d’enregistrer les modifications.' : 'Profil enregistré.')
-    await refreshMember(); setBusy(false)
+  const { membre, signOut } = useAuth()
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState(false)
+  const [activeMenu, setActiveMenu] = useState<'infos' | 'aide' | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState(false)
+  useEffect(() => {
+    let active = true
+    const photoPath = membre?.photo_path
+    setPhotoUrl(null)
+    setPhotoError(false)
+    if (photoPath) void (async () => {
+      try {
+        const { data, error } = await supabase.storage.from('photos').createSignedUrl(photoPath, 60 * 60)
+        if (active) {
+          setPhotoUrl(error ? null : data.signedUrl)
+          setPhotoError(Boolean(error))
+        }
+      } catch {
+        if (active) setPhotoError(true)
+      }
+    })()
+    return () => { active = false }
+  }, [membre?.photo_path])
+  const handleSignOut = async () => {
+    setSigningOut(true)
+    setSignOutError(false)
+    try { await signOut() }
+    catch { setSignOutError(true) }
+    finally { setSigningOut(false) }
   }
 
   if (!membre) return null
-  return <div className="mx-auto max-w-lg space-y-4"><h1 className="text-2xl font-black text-teal-900">Mon profil</h1><form className="card space-y-4" onSubmit={save}><div className="grid gap-4 sm:grid-cols-2"><div><label className="label">Prénom</label><input name="prenom" className="field" defaultValue={membre.prenom} /></div><div><label className="label">Nom</label><input name="nom" className="field" defaultValue={membre.nom} /></div></div><div><label className="label">Téléphone</label><input name="telephone" className="field" defaultValue={membre.telephone} /></div><div><label className="label">Nom du tuteur</label><input name="nomTuteur" className="field" defaultValue={tuteur?.nom_tuteur ?? ''} /></div><div><label className="label">Téléphone du tuteur</label><input name="telephoneTuteur" className="field" defaultValue={tuteur?.telephone_tuteur ?? ''} /></div>{message && <p className="text-sm font-semibold text-teal-800">{message}</p>}<button className="primary w-full" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button></form></div>
+  return <div className="mx-auto max-w-lg space-y-5"><h1 className="text-2xl font-black text-blue-950">Profil</h1>
+    <section className="flex flex-col items-center rounded-[2rem] bg-white px-5 py-8 text-center shadow-sm ring-1 ring-slate-200/80">
+      <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-full bg-blue-50 ring-4 ring-white shadow-md">{photoUrl ? <img src={photoUrl} alt={`Photo de ${membre.prenom} ${membre.nom}`} className="h-full w-full object-cover" /> : <CircleUserRound size={48} className="text-blue-300" aria-hidden="true" />}</div>
+      {photoError && <p className="mt-2 text-xs text-slate-500" role="status">La photo n’est pas disponible pour le moment.</p>}
+      <h2 className="mt-4 text-xl font-black text-blue-950">{membre.prenom} {membre.nom}</h2>
+      <span className="mt-2 inline-flex rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{roleLabels[membre.role]}</span>
+      <p className="mt-3 text-sm text-slate-500">N° de membre : <span className="font-bold text-slate-700">{membre.numero_membre || '—'}</span></p>
+    </section>
+    <nav aria-label="Menu du profil" className="overflow-hidden rounded-[1.5rem] bg-white shadow-sm ring-1 ring-slate-200/80">
+      <button type="button" onClick={() => setActiveMenu(activeMenu === 'infos' ? null : 'infos')} className="flex min-h-14 w-full items-center gap-3 border-b border-slate-100 px-4 text-left hover:bg-slate-50"><UserRound size={19} className="text-blue-700" aria-hidden="true"/><span className="flex-1 font-semibold text-slate-800">Mes informations</span><ChevronRight size={18} className="text-slate-400" aria-hidden="true"/></button>
+      {activeMenu === 'infos' && <div className="border-b border-slate-100 bg-slate-50 px-4 py-4"><div className="flex items-center gap-3"><Logo className="h-10 w-10"/><div><p className="font-bold text-blue-950">Bientôt disponible</p><p className="text-sm text-slate-600">La gestion des informations du profil sera ajoutée prochainement.</p></div></div></div>}
+      <button type="button" onClick={() => setActiveMenu(activeMenu === 'aide' ? null : 'aide')} className="flex min-h-14 w-full items-center gap-3 border-b border-slate-100 px-4 text-left hover:bg-slate-50"><HelpCircle size={19} className="text-blue-700" aria-hidden="true"/><span className="flex-1 font-semibold text-slate-800">Aide</span><ChevronRight size={18} className="text-slate-400" aria-hidden="true"/></button>
+      {activeMenu === 'aide' && <p className="border-b border-slate-100 bg-slate-50 px-4 py-4 text-sm text-slate-600">Pour obtenir de l’aide, contacte un membre du bureau de l’AEERS.</p>}
+      {signOutError && <p className="border-t border-slate-100 px-4 py-3 text-sm text-slate-700" role="alert">La déconnexion n’a pas abouti. Vérifie ta connexion puis réessaie.</p>}
+      <button type="button" onClick={handleSignOut} disabled={signingOut} className="flex min-h-14 w-full items-center gap-3 px-4 text-left font-semibold text-blue-800 hover:bg-blue-50 disabled:opacity-50"><LogOut size={19} aria-hidden="true"/><span>{signingOut ? 'Déconnexion…' : 'Se déconnecter'}</span></button>
+    </nav>
+  </div>
 }
