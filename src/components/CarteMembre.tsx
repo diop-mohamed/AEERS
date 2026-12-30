@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { jsPDF } from 'jspdf'
 import carteSvgSource from '../../docs/carte-membre/carte-membre/carte.svg?raw'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -129,28 +128,24 @@ export default function CarteMembre() {
       }
     })
     const xml = new XMLSerializer().serializeToString(copie)
-    const svgUrl = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }))
-    try {
-      const image = new Image()
-      const chargee = new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve()
-        image.onerror = () => reject(new Error('Rendu de la carte impossible'))
-      })
-      image.src = svgUrl
-      await chargee
-      const canvas = document.createElement('canvas')
-      canvas.width = 1600
-      canvas.height = 1010
-      const contexte = canvas.getContext('2d')
-      if (!contexte) throw new Error('Rendu de la carte impossible')
-      contexte.drawImage(image, 0, 0, 1600, 1010)
-      const png = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Création de l’image impossible')), 'image/png')
-      })
-      return await lireCommeDataUrl(png)
-    } finally {
-      URL.revokeObjectURL(svgUrl)
-    }
+    const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`
+    const image = new Image()
+    const chargee = new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('Rendu de la carte impossible'))
+    })
+    image.src = svgUrl
+    await chargee
+    const canvas = document.createElement('canvas')
+    canvas.width = 1600
+    canvas.height = 1010
+    const contexte = canvas.getContext('2d')
+    if (!contexte) throw new Error('Rendu de la carte impossible')
+    contexte.drawImage(image, 0, 0, 1600, 1010)
+    const png = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('Création de l’image impossible')), 'image/png')
+    })
+    return await lireCommeDataUrl(png)
   }
 
   const exporter = async (format: 'png' | 'pdf') => {
@@ -162,6 +157,7 @@ export default function CarteMembre() {
       if (format === 'png') {
         telecharger(png, `${nom}.png`)
       } else {
+        const { jsPDF } = await import('jspdf')
         const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] })
         pdf.addImage(png, 'PNG', 0, 0, 85.6, 54)
         pdf.save(`${nom}.pdf`)

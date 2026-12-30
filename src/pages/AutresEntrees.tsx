@@ -10,6 +10,12 @@ type RecetteForm = { intitule: string; provenance: string; categorie: string; mo
 const categoriesProposees = ['Subvention', 'Don', 'Activité', 'Autre']
 const nouvelleForme = (): RecetteForm => ({ intitule: '', provenance: '', categorie: '', montant: '', date_recette: new Date().toISOString().slice(0, 10), note: '' })
 
+function extensionPiece(file: File) {
+  const extension = file.name.match(/\.(pdf|jpg|png|webp)$/i)?.[0].toLowerCase()
+  const types: Record<string, string> = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' }
+  return extension && (!file.type || file.type === types[extension]) ? extension : null
+}
+
 export default function AutresEntrees() {
   const { membre } = useAuth()
   const canManage = membre?.role === 'tresorier'
@@ -65,10 +71,12 @@ export default function AutresEntrees() {
     const montant = Number(form.montant)
     if (!form.intitule.trim()) { setMessage('L’intitulé est obligatoire.'); return }
     if (!form.provenance.trim()) { setMessage('La provenance est obligatoire.'); return }
+    if (!form.categorie.trim()) { setMessage('La catégorie est obligatoire. Choisis ou saisis une catégorie.'); return }
     if (!Number.isSafeInteger(montant) || montant <= 0) { setMessage('Saisis un montant entier positif en FCFA.'); return }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date_recette)) { setMessage('Choisis une date valide.'); return }
-    if (pieceFile && (pieceFile.size > 5 * 1024 * 1024 || !(pieceFile.type.startsWith('image/') || pieceFile.type === 'application/pdf'))) {
-      setMessage('La pièce justificative doit être une image ou un PDF de 5 Mo maximum.')
+    const pieceExtension = pieceFile ? extensionPiece(pieceFile) : null
+    if (pieceFile && (pieceFile.size > 5 * 1024 * 1024 || !pieceExtension)) {
+      setMessage('La pièce justificative doit être un fichier PDF, JPG, PNG ou WEBP de 5 Mo maximum.')
       return
     }
 
@@ -78,8 +86,7 @@ export default function AutresEntrees() {
     setMessage('')
     try {
       if (pieceFile) {
-        const fileName = pieceFile.name.replace(/[\\/]/g, '_')
-        uploadedPath = `recettes/${id}/${fileName}`
+        uploadedPath = `recettes/${id}/${crypto.randomUUID()}${pieceExtension}`
         const { error } = await supabase.storage.from('recus').upload(uploadedPath, pieceFile, { upsert: true, contentType: pieceFile.type })
         if (error) { setMessage('La pièce justificative n’a pas pu être envoyée. Vérifie le format, la taille et tes autorisations.'); return }
       }
@@ -87,7 +94,7 @@ export default function AutresEntrees() {
       const payload = {
         intitule: form.intitule.trim(),
         provenance: form.provenance.trim(),
-        categorie: form.categorie.trim() || null,
+        categorie: form.categorie.trim(),
         montant,
         date_recette: form.date_recette,
         note: form.note.trim() || null,
@@ -154,8 +161,8 @@ export default function AutresEntrees() {
     {canManage && <form onSubmit={submit} className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50/40 p-4">
       <h3 className="font-bold text-blue-950">{editingId ? 'Modifier une entrée' : 'Ajouter une entrée'}</h3>
       <div className="grid gap-3 sm:grid-cols-2"><div><label className="label" htmlFor="recette-intitule">Intitulé</label><input id="recette-intitule" className="field" value={form.intitule} onChange={event => setForm(current => ({ ...current, intitule: event.target.value }))} maxLength={200} required /></div><div><label className="label" htmlFor="recette-provenance">Provenance</label><input id="recette-provenance" className="field" value={form.provenance} onChange={event => setForm(current => ({ ...current, provenance: event.target.value }))} placeholder="Ex. Mairie de Sokone" maxLength={200} required /></div></div>
-      <div className="grid gap-3 sm:grid-cols-3"><div><label className="label" htmlFor="recette-categorie">Catégorie</label><input id="recette-categorie" className="field" list="recette-categories" value={form.categorie} onChange={event => setForm(current => ({ ...current, categorie: event.target.value }))} placeholder="Choisir ou saisir" maxLength={100} /><datalist id="recette-categories">{suggestions.map(value => <option key={value} value={value} />)}</datalist></div><div><label className="label" htmlFor="recette-montant">Montant (FCFA)</label><input id="recette-montant" className="field" type="number" min="1" step="1" inputMode="numeric" value={form.montant} onChange={event => setForm(current => ({ ...current, montant: event.target.value }))} required /></div><div><label className="label" htmlFor="recette-date">Date</label><input id="recette-date" className="field" type="date" value={form.date_recette} onChange={event => setForm(current => ({ ...current, date_recette: event.target.value }))} required /></div></div>
-      <div className="grid gap-3 sm:grid-cols-2"><div><label className="label" htmlFor="recette-note">Note (facultative)</label><textarea id="recette-note" className="field min-h-20" value={form.note} onChange={event => setForm(current => ({ ...current, note: event.target.value }))} maxLength={1000} /></div><div><label className="label" htmlFor="recette-piece">Pièce justificative (facultative)</label><input id="recette-piece" className="field" type="file" accept="image/*,application/pdf,.pdf" onChange={event => setPieceFile(event.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-slate-500">Image ou PDF, 5 Mo maximum. {pieceFile ? `Sélection : ${pieceFile.name}` : ''}</p></div></div>
+      <div className="grid gap-3 sm:grid-cols-3"><div><label className="label" htmlFor="recette-categorie">Catégorie (obligatoire)</label><input id="recette-categorie" className="field" list="recette-categories" value={form.categorie} onChange={event => setForm(current => ({ ...current, categorie: event.target.value }))} onInvalid={event => event.currentTarget.setCustomValidity('La catégorie est obligatoire.')} onInput={event => event.currentTarget.setCustomValidity('')} placeholder="Choisir ou saisir" maxLength={100} required /><datalist id="recette-categories">{suggestions.map(value => <option key={value} value={value} />)}</datalist></div><div><label className="label" htmlFor="recette-montant">Montant (FCFA)</label><input id="recette-montant" className="field" type="number" min="1" step="1" inputMode="numeric" value={form.montant} onChange={event => setForm(current => ({ ...current, montant: event.target.value }))} required /></div><div><label className="label" htmlFor="recette-date">Date</label><input id="recette-date" className="field" type="date" value={form.date_recette} onChange={event => setForm(current => ({ ...current, date_recette: event.target.value }))} required /></div></div>
+      <div className="grid gap-3 sm:grid-cols-2"><div><label className="label" htmlFor="recette-note">Note (facultative)</label><textarea id="recette-note" className="field min-h-20" value={form.note} onChange={event => setForm(current => ({ ...current, note: event.target.value }))} maxLength={1000} /></div><div><label className="label" htmlFor="recette-piece">Pièce justificative (facultative)</label><input id="recette-piece" className="field" type="file" accept=".pdf,.jpg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={event => setPieceFile(event.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-slate-500">Image ou PDF, 5 Mo maximum. {pieceFile ? `Sélection : ${pieceFile.name}` : ''}</p></div></div>
       <div className="flex flex-col gap-2 sm:flex-row"><button className="primary flex-1" disabled={saving}><span className="inline-flex items-center justify-center gap-2"><PlusCircle size={17} aria-hidden="true" />{saving ? 'Enregistrement…' : editingId ? 'Enregistrer les modifications' : 'Ajouter l’entrée'}</span></button>{editingId && <button type="button" className="secondary" onClick={resetForm}>Annuler</button>}</div>
     </form>}
     {loading ? <p className="text-sm text-slate-500" role="status">Chargement des entrées…</p> : loadError ? <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600" role="alert">Impossible de charger les autres entrées pour le moment.</p> : rows.length ? <div className="space-y-2">{rows.map(row => <article key={row.id} className="rounded-2xl border border-blue-50 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words font-bold text-blue-950">{row.intitule}</h3><p className="mt-1 text-sm text-slate-600">{row.provenance} · {row.categorie || 'Sans catégorie'}</p><p className="mt-1 text-xs text-slate-500">{formatDate(row.date_recette)}{row.note ? ` · ${row.note}` : ''}</p></div><strong className="shrink-0 text-blue-950">{formatFcfa(row.montant)}</strong></div>{row.piece_path && signedReceipts[row.id] && <a className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-50 px-3 py-2 text-sm font-bold text-blue-800" href={signedReceipts[row.id]} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true" />Voir la pièce</a>}{canManage && <div className="mt-3 flex gap-2"><button type="button" className="secondary flex min-h-10 items-center gap-2 px-3 py-2 text-sm" onClick={() => edit(row)}><Pencil size={16} aria-hidden="true" />Modifier</button><button type="button" className="secondary flex min-h-10 items-center gap-2 border-red-100 px-3 py-2 text-sm text-red-700 hover:bg-red-50" disabled={saving} onClick={() => void remove(row)}><Trash2 size={16} aria-hidden="true" />Supprimer</button></div>}</article>)}</div> : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Aucune autre entrée enregistrée.</p>}
