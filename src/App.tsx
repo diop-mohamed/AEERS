@@ -12,6 +12,8 @@ import Annuaire from './pages/Annuaire'
 import Depenses from './pages/Depenses'
 import Profil from './pages/Profil'
 import Tresorerie from './pages/Tresorerie'
+import Membres from './pages/Membres'
+import HistoriqueMembre from './pages/HistoriqueMembre'
 import Bureau from './pages/Bureau'
 
 const TableauDeBord = lazy(() => import('./pages/TableauDeBord'))
@@ -41,7 +43,7 @@ function AppRoutes() {
   if (!membre.photo_path || !tutorCheck?.exists) return <Routes><Route path="*" element={<Inscription />} /></Routes>
   if (membre.statut !== 'valide') return <Routes><Route path="*" element={<Statut />} /></Routes>
   return <Routes><Route element={<Layout />}>
-    <Route index element={<Accueil />} /><Route path="carte" element={<Navigate to="/profil" replace />} /><Route path="depenses" element={<Depenses />} /><Route path="tableau-de-bord" element={<Suspense fallback={<p className="card text-sm text-slate-600" role="status">Chargement du tableau de bord…</p>}><TableauDeBord /></Suspense>} /><Route path="profil" element={<Profil />} />
+    <Route index element={<Accueil />} /><Route path="carte" element={<Navigate to="/profil" replace />} /><Route path="depenses" element={<Depenses />} /><Route path="membres" element={(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') ? <Membres /> : <Navigate to="/" replace />} /><Route path="membres/:memberId" element={(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') ? <HistoriqueMembre /> : <Navigate to="/" replace />} /><Route path="tableau-de-bord" element={<Suspense fallback={<p className="card text-sm text-slate-600" role="status">Chargement du tableau de bord…</p>}><TableauDeBord /></Suspense>} /><Route path="profil" element={<Profil />} />
     {(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') && <Route path="annuaire" element={<Annuaire />} />}
     {(membre.role === 'tresorier' || membre.role === 'president' || membre.role === 'adjoint') && <Route path="tresorerie" element={<Tresorerie />} />}
     {(membre.role === 'president' || membre.role === 'adjoint') && <Route path="bureau" element={<Bureau />} />}

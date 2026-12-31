@@ -2,10 +2,31 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { supabase } from '../lib/supabase'
 import { formatDate, formatFcfa } from '../lib/utils'
 import { useAuth } from '../contexts/AuthContext'
-import { FileText, Pencil, ReceiptText, Trash2 } from 'lucide-react'
+import { ChevronDown, FileText, Pencil, ReceiptText, Trash2 } from 'lucide-react'
 import type { Depense } from '../types'
 
 type DepenseListRow = Pick<Depense, 'id' | 'intitule' | 'montant' | 'date_depense' | 'categorie' | 'recu_path'>
+
+const formatFrenchDate = (value: string) => {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : ''
+}
+
+const parseFrenchDate = (value: string) => {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/)
+  if (!match) return null
+  const [, day, month, year] = match
+  const parsed = new Date(`${year}-${month}-${day}T00:00:00`)
+  if (Number.isNaN(parsed.getTime()) || parsed.getFullYear() !== Number(year) || parsed.getMonth() + 1 !== Number(month) || parsed.getDate() !== Number(day)) return null
+  return `${year}-${month}-${day}`
+}
+
+const formatDateInput = (value: string) => {
+  const digits = value.replace(/\D/g, '').slice(0, 8)
+  if (digits.length <= 2) return digits
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`
+}
 
 function extensionRecu(file: File) {
   const extension = file.name.match(/\.(pdf|jpg|png|webp)$/i)?.[0].toLowerCase()
@@ -28,6 +49,8 @@ export default function Depenses() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [form, setForm] = useState({ intitule: '', montant: '', date_depense: new Date().toISOString().slice(0, 10), categorie: '' })
+  const [dateText, setDateText] = useState(formatFrenchDate(new Date().toISOString().slice(0, 10)))
+  const [showCategorySuggestions, setShowCategorySuggestions] = useState(false)
   const [balance, setBalance] = useState<number | null>(null)
 
   const load = useCallback(async () => {
@@ -83,6 +106,7 @@ export default function Depenses() {
     setEditingId(null)
     setReceiptFile(null)
     setForm({ intitule: '', montant: '', date_depense: new Date().toISOString().slice(0, 10), categorie: '' })
+    setDateText(formatFrenchDate(new Date().toISOString().slice(0, 10)))
   }
 
   const submitExpense = async (event: FormEvent<HTMLFormElement>) => {
@@ -92,7 +116,8 @@ export default function Depenses() {
     if (!form.intitule.trim()) { setMessage('Saisis un intitulé de dépense.'); return }
     if (!form.categorie.trim()) { setMessage('La catégorie est obligatoire. Choisis ou saisis une catégorie.'); return }
     if (!Number.isSafeInteger(montant) || montant <= 0) { setMessage('Saisis un montant entier positif et valide.'); return }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date_depense)) { setMessage('Choisis une date valide.'); return }
+    const parsedDate = parseFrenchDate(dateText)
+    if (!parsedDate) { setMessage('Saisis une date valide au format jour/mois/année.'); return }
     const receiptExtension = receiptFile ? extensionRecu(receiptFile) : null
     if (receiptFile && (receiptFile.size > 5 * 1024 * 1024 || !receiptExtension)) {
       setMessage('Le reçu doit être un fichier PDF, JPG, PNG ou WEBP de 5 Mo maximum.')
@@ -111,7 +136,7 @@ export default function Depenses() {
       const payload = {
         intitule: form.intitule.trim(),
         montant,
-        date_depense: form.date_depense,
+        date_depense: parsedDate,
         categorie: form.categorie.trim(),
         ...(uploadedPath ? { recu_path: uploadedPath } : {}),
       }
@@ -142,6 +167,7 @@ export default function Depenses() {
     setEditingId(expense.id)
     setReceiptFile(null)
     setForm({ intitule: expense.intitule, montant: String(expense.montant), date_depense: expense.date_depense, categorie: expense.categorie ?? '' })
+    setDateText(formatFrenchDate(expense.date_depense))
   }
 
   const deleteExpense = async (expense: DepenseListRow) => {
@@ -168,7 +194,7 @@ export default function Depenses() {
 
   return <div className="space-y-5"><div><h1 className="text-2xl font-black text-blue-950">Dépenses</h1><p className="mt-1 text-sm text-slate-500">Consulte les dépenses de l’amicale.</p></div>
     {message && <p className="card border-blue-200 text-sm font-semibold text-blue-900" role="status">{message}</p>}
-    {canManage && <form onSubmit={submitExpense} className="card space-y-4" aria-labelledby="depense-form-title"><div><h2 id="depense-form-title" className="font-black text-blue-950">{editingId ? 'Modifier une dépense' : 'Ajouter une dépense'}</h2><p className="mt-1 text-sm text-slate-600">Le reçu est facultatif (image ou PDF, 5 Mo maximum).</p></div><div><label className="label" htmlFor="depense-intitule">Intitulé</label><input id="depense-intitule" className="field" value={form.intitule} onChange={event => setForm(current => ({ ...current, intitule: event.target.value }))} maxLength={200} required /></div><div className="grid gap-3 sm:grid-cols-2"><div><label className="label" htmlFor="depense-montant">Montant (FCFA)</label><input id="depense-montant" className="field" type="number" min="1" step="1" inputMode="numeric" value={form.montant} onChange={event => setForm(current => ({ ...current, montant: event.target.value }))} required /></div><div><label className="label" htmlFor="depense-date">Date</label><input id="depense-date" className="field" type="date" value={form.date_depense} onChange={event => setForm(current => ({ ...current, date_depense: event.target.value }))} required /></div></div><div><label className="label" htmlFor="depense-categorie-saisie">Catégorie (obligatoire)</label><input id="depense-categorie-saisie" className="field" list="depense-categories-suggestions" value={form.categorie} onChange={event => setForm(current => ({ ...current, categorie: event.target.value }))} onInvalid={event => event.currentTarget.setCustomValidity('La catégorie est obligatoire.')} onInput={event => event.currentTarget.setCustomValidity('')} placeholder="Saisir ou choisir une catégorie" maxLength={100} required /><datalist id="depense-categories-suggestions">{categories.map(value => <option key={value} value={value} />)}</datalist></div><div><label className="label" htmlFor="depense-recu">Reçu (facultatif)</label><input id="depense-recu" className="field" type="file" accept=".pdf,.jpg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={event => setReceiptFile(event.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-slate-500">{receiptFile ? `Fichier choisi : ${receiptFile.name}` : editingId ? 'Choisis un fichier uniquement pour remplacer le reçu actuel.' : 'Aucun fichier sélectionné.'}</p></div><div className="flex flex-col gap-2 sm:flex-row"><button className="primary flex-1" disabled={saving}>{saving ? 'Enregistrement…' : editingId ? 'Enregistrer les modifications' : 'Ajouter la dépense'}</button>{editingId && <button type="button" className="secondary" onClick={resetForm}>Annuler</button>}</div></form>}
+    {canManage && <form onSubmit={submitExpense} className="card space-y-4" aria-labelledby="depense-form-title"><div><h2 id="depense-form-title" className="font-black text-blue-950">{editingId ? 'Modifier une dépense' : 'Ajouter une dépense'}</h2><p className="mt-1 text-sm text-slate-600">Le reçu est facultatif (image ou PDF, 5 Mo maximum).</p></div><div><label className="label" htmlFor="depense-intitule">Intitulé</label><input id="depense-intitule" className="field" value={form.intitule} onChange={event => setForm(current => ({ ...current, intitule: event.target.value }))} maxLength={200} required /></div><div className="grid gap-3 sm:grid-cols-2"><div><label className="label" htmlFor="depense-montant">Montant (FCFA)</label><input id="depense-montant" className="field" type="number" min="1" step="1" inputMode="numeric" value={form.montant} onChange={event => setForm(current => ({ ...current, montant: event.target.value }))} required /></div><div><label className="label" htmlFor="depense-date">Date</label>    <input id="depense-date" className="field" type="text" inputMode="numeric" value={dateText} onChange={event => setDateText(formatDateInput(event.target.value))} placeholder="JJ/MM/AAAA" autoComplete="off" maxLength={10} required /></div></div><div><label className="label" htmlFor="depense-categorie-saisie">Catégorie (obligatoire)</label><div className="relative"><input id="depense-categorie-saisie" className="field pr-12" value={form.categorie} onFocus={() => setShowCategorySuggestions(true)} onBlur={() => window.setTimeout(() => setShowCategorySuggestions(false), 120)} onChange={event => { setForm(current => ({ ...current, categorie: event.target.value })); setShowCategorySuggestions(true) }} onInvalid={event => event.currentTarget.setCustomValidity('La catégorie est obligatoire.')} onInput={event => event.currentTarget.setCustomValidity('')} placeholder="Saisir ou choisir une catégorie" maxLength={100} required aria-expanded={showCategorySuggestions} aria-controls="depense-categories-suggestions" /><button type="button" className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-slate-500 hover:bg-slate-100" aria-label="Afficher les catégories" onMouseDown={event => event.preventDefault()} onClick={() => setShowCategorySuggestions(current => !current)}><ChevronDown size={18} aria-hidden="true" /></button>{showCategorySuggestions && categories.length > 0 && <div id="depense-categories-suggestions" className="absolute z-40 mt-1 max-h-48 w-full overflow-auto rounded-2xl border border-slate-200 bg-white p-1 shadow-lg">{categories.filter(value => value.toLocaleLowerCase('fr').includes(form.categorie.toLocaleLowerCase('fr'))).map(value => <button type="button" key={value} className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-slate-700 hover:bg-blue-50" onMouseDown={event => event.preventDefault()} onClick={() => { setForm(current => ({ ...current, categorie: value })); setShowCategorySuggestions(false) }}>{value}</button>)}</div>}</div></div><div><label className="label" htmlFor="depense-recu">Reçu (facultatif)</label><input id="depense-recu" className="field" type="file" accept=".pdf,.jpg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={event => setReceiptFile(event.target.files?.[0] ?? null)} /><p className="mt-1 text-xs text-slate-500">{receiptFile ? `Fichier choisi : ${receiptFile.name}` : editingId ? 'Choisis un fichier uniquement pour remplacer le reçu actuel.' : 'Aucun fichier sélectionné.'}</p></div><div className="flex flex-col gap-2 sm:flex-row"><button className="primary flex-1" disabled={saving}>{saving ? 'Enregistrement…' : editingId ? 'Enregistrer les modifications' : 'Ajouter la dépense'}</button>{editingId && <button type="button" className="secondary" onClick={resetForm}>Annuler</button>}</div></form>}
     <section className="grid gap-3 sm:grid-cols-3" aria-label="Résumé des dépenses"><article className="card"><p className="text-sm font-semibold text-slate-500">Dépensé ce mois</p><p className="mt-1 text-xl font-black text-blue-950">{formatFcfa(currentMonthTotal)}</p></article><article className="card"><p className="text-sm font-semibold text-slate-500">Dépensé depuis le début</p><p className="mt-1 text-xl font-black text-blue-950">{formatFcfa(allTimeTotal)}</p></article><article className="card"><p className="text-sm font-semibold text-slate-500">Solde de l’amicale</p><p className="mt-1 text-xl font-black text-blue-950">{balance === null ? 'Indisponible' : formatFcfa(balance)}</p></article></section>
     <section className="grid gap-4 lg:grid-cols-2" aria-label="Tableau de bord des dépenses"><article className="card space-y-3"><h2 className="font-black text-blue-950">Dépenses par catégorie</h2>{categoryTotals.length ? categoryTotals.slice(0, 6).map(item => <div key={item.name}><div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate font-semibold text-slate-700">{item.name}</span><strong className="shrink-0 text-blue-950">{formatFcfa(item.total)}</strong></div><div className="h-2 overflow-hidden rounded-full bg-blue-50"><div className="h-full rounded-full bg-[#1E88E5]" style={{ width: `${Math.max(4, item.total / Math.max(allTimeTotal, 1) * 100)}%` }} /></div></div>) : <p className="text-sm text-slate-500">Aucune catégorie enregistrée.</p>}</article><article className="card space-y-3"><h2 className="font-black text-blue-950">Évolution sur six mois</h2><div className="flex h-36 items-end justify-around gap-2 border-b border-slate-100 px-1">{monthsForChart.map(item => <div key={item.key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-center text-[10px] font-semibold text-slate-500">{item.total ? formatFcfa(item.total) : '—'}</span><div className="w-full max-w-10 rounded-t-lg bg-[#1E88E5]" style={{ height: `${item.total ? Math.max(8, item.total / maxMonthlyTotal * 100) : 2}%` }} title={`${item.label} : ${formatFcfa(item.total)}`} /><span className="text-xs font-semibold capitalize text-slate-500">{item.label}</span></div>)}</div></article></section>
     <div className="grid gap-3 sm:grid-cols-2"><div><label className="label" htmlFor="depense-mois">Filtrer par mois</label><input id="depense-mois" className="field" type="month" value={month} onChange={e => setMonth(e.target.value)} /></div><div><label className="label" htmlFor="depense-categorie">Filtrer par catégorie</label><select id="depense-categorie" className="field" value={category} onChange={e => setCategory(e.target.value)}><option value="">Toutes les catégories</option>{categories.map(value => <option key={value} value={value}>{value}</option>)}</select></div></div>
