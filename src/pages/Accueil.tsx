@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatFcfa, formatDate } from '../lib/utils'
 import InstallBanner from '../components/InstallBanner'
-import { CreditCard, ReceiptText, Wallet, ArrowRight, Building2, ChartNoAxesCombined } from 'lucide-react'
+import { ReceiptText, Wallet, ArrowRight, Building2, ChartNoAxesCombined, UserRound } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import type { Depense, FinancesResume } from '../types'
 
@@ -60,8 +60,8 @@ export default function Accueil() {
     <section aria-labelledby="raccourcis-title">
       <h2 id="raccourcis-title" className="mb-3 text-lg font-black text-blue-950">Accès rapides</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Link to="/carte" className="card flex min-h-28 flex-col justify-between rounded-[1.5rem] transition hover:-translate-y-0.5 hover:border-blue-200 focus-visible:outline-blue-600">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-800"><CreditCard size={22} aria-hidden="true" /></span><span className="flex items-center justify-between font-bold text-slate-800">Ma carte <ArrowRight size={17} className="text-blue-700" aria-hidden="true" /></span>
+        <Link to="/profil" className="card flex min-h-28 flex-col justify-between rounded-[1.5rem] transition hover:-translate-y-0.5 hover:border-blue-200 focus-visible:outline-blue-600">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-800"><UserRound size={22} aria-hidden="true" /></span><span className="flex items-center justify-between font-bold text-slate-800">Mon profil <ArrowRight size={17} className="text-blue-700" aria-hidden="true" /></span>
         </Link>
         <Link to="/depenses" className="card flex min-h-28 flex-col justify-between rounded-[1.5rem] transition hover:-translate-y-0.5 hover:border-blue-200 focus-visible:outline-blue-600">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-blue-50 text-blue-800"><ReceiptText size={22} aria-hidden="true" /></span><span className="flex items-center justify-between font-bold text-slate-800">Dépenses <ArrowRight size={17} className="text-blue-700" aria-hidden="true" /></span>
