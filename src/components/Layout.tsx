@@ -1,11 +1,16 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Home, ReceiptText, UserRound, Bell } from 'lucide-react'
+import { Home, ReceiptText, UserRound, Bell, Wallet, UsersRound } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
 import Logo from './Logo'
 
 export default function Layout() {
+  const { membre } = useAuth()
+  const peutVoirTresorerie = membre?.role === 'tresorier' || membre?.role === 'president' || membre?.role === 'adjoint'
   const links = [
     { to: '/', label: 'Accueil', icon: Home },
     { to: '/depenses', label: 'Dépenses', icon: ReceiptText },
+    ...(peutVoirTresorerie ? [{ to: '/tresorerie', label: 'Trésorerie', icon: Wallet }] : []),
+    ...(peutVoirTresorerie ? [{ to: '/membres', label: 'Membres', icon: UsersRound }] : []),
     { to: '/profil', label: 'Profil', icon: UserRound }
   ]
 
@@ -24,7 +29,7 @@ export default function Layout() {
     </header>
     <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7"><Outlet /></main>
     <nav aria-label="Navigation mobile" className="mobile-nav fixed bottom-0 left-0 right-0 z-30 px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
-      <div className="mx-auto grid max-w-lg grid-cols-3 gap-1 py-2">
+      <div className={`mx-auto grid max-w-lg gap-1 py-2 ${peutVoirTresorerie ? 'grid-cols-5' : 'grid-cols-3'}`}>
         {links.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => `mobile-nav-link ${isActive ? 'mobile-nav-link--active' : ''}`}><Icon size={19} aria-hidden="true" /><span>{label}</span></NavLink>)}
       </div>
     </nav>
